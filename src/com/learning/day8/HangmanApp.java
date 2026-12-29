@@ -1,15 +1,12 @@
 package com.learning.day8;
 
 import com.learning.day7.*;
+import com.learning.day9.RoundLog;
 
 import java.util.Locale;
 import java.util.Scanner;
 
 public class HangmanApp {
-    private static SecretWord secretWord = null;
-    private static GuessRound round = null;
-    private static MoveReader reader = null;
-    private static RoundController controller = null;
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -18,13 +15,20 @@ public class HangmanApp {
     }
 
     public static void play(Scanner input, String secret, int maxMistakes) {
-        if (!checkArguments(input, secret, maxMistakes)) {
+        try {
+            SecretWord secretWord = new SecretWord(secret);
+            GuessRound round = new GuessRound(secretWord, maxMistakes);
+            MoveReader reader = new MoveReader(input);
+            RoundController controller = new RoundController(round, reader);
+            displayStartScreen();
+            while (!controller.isFinished()) {
+                displayStepScreen(round);
+                String turnResult = controller.playTurn();
+                displayTurnResult(turnResult, secret, maxMistakes, round);
+            }
+        } catch (IllegalArgumentException error) {
+            System.out.println("Введен неверный аргумент!");
             System.out.println("Исправьте ошибку и перезапустите приложение!");
-            return;
-        }
-        displayStartScreen();
-        while (!controller.isFinished()) {
-            displayStepScreen(secret, maxMistakes);
         }
     }
 
@@ -38,19 +42,35 @@ public class HangmanApp {
         System.out.println();
     }
 
-    private static void displayStepScreen(String secret, int maxMistakes) {
-        String currentWordMask = makeStringPretty(round.display());
-        String currentHistory = makeStringPretty(round.history());
-
-        System.out.println("Cлово: " + currentWordMask);
+    private static void displayStepScreen(GuessRound round) {
+        System.out.println("Слово: " + makeStringPretty(round.display()));
         System.out.println("Осталось ошибок: " + round.mistakesLeft());
-        System.out.println("Использованные буквы: " + currentHistory);
+        System.out.println("Использованные буквы: " + makeStringPretty(round.history()));
         System.out.println();
         System.out.print("Введите букву: ");
-        String turnResult = controller.playTurn();
+
+    }
+    private static void displayTurnResult(String turnResult, String secret, int maxMistakes, GuessRound round) {
         System.out.println();
         System.out.println();
         switch (turnResult) {
+            case "LOSS":
+                System.out.println("==============================");
+                System.out.println("        Вы проиграли!");
+                System.out.println("==============================");
+                System.out.println("Загаданное слово: " + secret.toUpperCase(Locale.ROOT));
+                System.out.println("Ваша маска: " + makeStringPretty(round.display()));
+                System.out.println("Допущено ошибок: " + maxMistakes);
+                System.out.println("Использованные буквы: " + makeStringPretty(round.history()));
+                break;
+            case "WIN":
+                System.out.println("==============================");
+                System.out.println("         Вы победили!");
+                System.out.println("==============================");
+                System.out.println("Загаданное слово: " + secret.toUpperCase(Locale.ROOT));
+                System.out.println("Допущено ошибок: " + (maxMistakes - round.mistakesLeft()));
+                System.out.println("Использованные буквы: " + makeStringPretty(round.history()));
+                break;
             case "EOF":
                 System.out.println("==============================");
                 System.out.println("       Завершение ввода");
@@ -63,28 +83,11 @@ public class HangmanApp {
                 break;
             case "INVALID":
                 System.out.println("      Неправильный ввод!       \n" +
-                                   "Только одна латинская буква A-Z\n" +
-                                   "      без учета регистра         ");
+                        "Только одна латинская буква A-Z\n" +
+                        "      без учета регистра         ");
                 break;
             case "REPEAT":
                 System.out.println("!!  Эта буква уже вводилась  !!");
-                break;
-            case "WIN":
-                System.out.println("==============================");
-                System.out.println("         Вы победили!");
-                System.out.println("==============================");
-                System.out.println("Загаданное слово: " + secret.toUpperCase(Locale.ROOT));
-                System.out.println("Допущено ошибок: " + (maxMistakes - round.mistakesLeft()));
-                System.out.println("Использованные буквы: " + makeStringPretty(round.history()));
-                break;
-            case "LOSS":
-                System.out.println("==============================");
-                System.out.println("        Вы проиграли!");
-                System.out.println("==============================");
-                System.out.println("Загаданное слово: " + secret.toUpperCase(Locale.ROOT));
-                System.out.println("Ваша маска: " + currentWordMask);
-                System.out.println("Допущено ошибок: " + (maxMistakes));
-                System.out.println("Использованные буквы: " + makeStringPretty(round.history()));
                 break;
             case "MISS":
                 System.out.println("=======Такой буквы нет!=======");
@@ -99,23 +102,10 @@ public class HangmanApp {
         StringBuilder prettyString = new StringBuilder();
         for (int i = 0; i < rawString.length(); i++) {
             prettyString.append(rawString.charAt(i));
-            if(i != rawString.length() - 1) {
+            if (i != rawString.length() - 1) {
                 prettyString.append(' ');
             }
         }
         return prettyString.toString();
-    }
-
-    private static boolean checkArguments(Scanner input, String secret, int maxMistakes) {
-        try {
-            secretWord = new SecretWord(secret);
-            round = new GuessRound(secretWord, maxMistakes);
-            reader = new MoveReader(input);
-            controller = new RoundController(round, reader);
-        } catch (IllegalArgumentException error) {
-            System.out.println("Введен неверный аргумент!");
-            return false;
-        }
-        return true;
     }
 }
