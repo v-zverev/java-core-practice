@@ -14,7 +14,16 @@ public class HangmanApp {
         scanner.close();
     }
 
-    public static void play(Scanner input, String secret, int maxMistakes) {
+    public static void play(Scanner input, String secret, int maxMistakes, RoundLog log) {
+        if (log == null) {
+            System.out.println("Введен неверный аргумент!");
+            System.out.println("Исправьте ошибку и перезапустите приложение!");
+            return;
+        }
+        gameLoop(input, secret, maxMistakes, log);
+    }
+
+    private static void gameLoop(Scanner input, String secret, int maxMistakes, RoundLog log) {
         try {
             SecretWord secretWord = new SecretWord(secret);
             GuessRound round = new GuessRound(secretWord, maxMistakes);
@@ -24,12 +33,19 @@ public class HangmanApp {
             while (!controller.isFinished()) {
                 displayStepScreen(round);
                 String turnResult = controller.playTurn();
+                if (log != null) {
+                    log.record(turnResult, round);
+                }
                 displayTurnResult(turnResult, secret, maxMistakes, round);
             }
         } catch (IllegalArgumentException error) {
             System.out.println("Введен неверный аргумент!");
             System.out.println("Исправьте ошибку и перезапустите приложение!");
         }
+    }
+
+    public static void play(Scanner input, String secret, int maxMistakes) {
+        gameLoop(input, secret, maxMistakes, null);
     }
 
     private static void displayStartScreen() {
